@@ -27,7 +27,7 @@ BEHAVIOR_DT_DEFINE(DT_NODELABEL(klein_rx), NULL, NULL, NULL, NULL,
 static struct player player;
 static lv_obj_t *art;
 static uint8_t pixels[8 + sizeof(frames[0])] __aligned(4) = {
-    255,255,255,255, 0,0,0,255
+    0,0,0,255, 255,255,255,255
 };
 static const lv_img_dsc_t sprite = {
     .header.cf = LV_IMG_CF_INDEXED_1BIT, .header.w = 140, .header.h = 68,
