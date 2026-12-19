@@ -1,0 +1,3 @@
+description: Internal display state receiver for the Sofle-J peripheral
+compatible: "zmk,behavior-klein"
+include: two_param.yaml

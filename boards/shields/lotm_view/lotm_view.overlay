@@ -20,3 +20,10 @@
         zephyr,display = &nice_view;
     };
 };
+
+/ {
+    klein_rx: klein {
+        compatible = "zmk,behavior-klein";
+        #binding-cells = <2>;
+    };
+};
