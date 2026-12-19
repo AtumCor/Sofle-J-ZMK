@@ -1,3 +1,4 @@
+#include <stdio.h>
 /*
  *
  * Copyright (c) 2025 The ZMK Contributors
@@ -46,161 +47,155 @@ struct wpm_status_state {
     uint8_t wpm;
 };
 
+/* LOTM central display, based on ZMK v0.3.0 nice!view. */
+static const uint8_t lotm_skyline_map[] = {
+    0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
+    0xbf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfd, 0xff, 0xff, 0xff, 0xfa, 0xbf, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0x80, 0x03, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfe, 0x00, 0x00, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xf8, 0xa4, 0x84, 0x3f, 0xff, 0xff, 0xff, 0xff, 0xe3, 0x28, 0x12, 0x1f, 0xff, 0xff,
+    0xff, 0xff, 0xee, 0x7d, 0x06, 0x0f, 0xff, 0xbf, 0xff, 0xff, 0x9f, 0xd2, 0x06, 0x27, 0xff, 0xff,
+    0xff, 0xff, 0xbf, 0xe0, 0x47, 0x03, 0xf6, 0xff, 0xff, 0xff, 0x7b, 0x69, 0x16, 0x43, 0xff, 0xff,
+    0xff, 0xef, 0x7f, 0xe1, 0x2f, 0x49, 0xff, 0xff, 0xff, 0xfe, 0xf7, 0x34, 0x1f, 0xc1, 0xff, 0xff,
+    0xfe, 0xbf, 0xf7, 0xc1, 0x3f, 0xc6, 0xff, 0xff, 0xfd, 0xbe, 0xff, 0x5a, 0x39, 0xd2, 0xff, 0x7f,
+    0xf7, 0xcf, 0xf7, 0xa4, 0x32, 0xc4, 0xff, 0xff, 0xff, 0xf4, 0x7c, 0xb4, 0x98, 0xc6, 0xfb, 0x7f,
+    0xff, 0xfb, 0x2a, 0x94, 0x39, 0xc6, 0xff, 0xfe, 0xff, 0xff, 0xd5, 0x16, 0x7f, 0xe6, 0x7e, 0xfb,
+    0xbf, 0xff, 0xfa, 0x55, 0x3f, 0xd6, 0xff, 0xbf, 0xff, 0xef, 0xec, 0x5e, 0xae, 0xdb, 0x7d, 0xff,
+    0xdb, 0xbf, 0x59, 0x7f, 0xdb, 0xef, 0xaf, 0xbf, 0xfd, 0xff, 0xee, 0x7f, 0xfd, 0xff, 0xba, 0xdf,
+    0xff, 0xfe, 0xbd, 0x7f, 0xf7, 0xff, 0xb7, 0xfd, 0xfe, 0xab, 0xdf, 0xfb, 0x7f, 0xff, 0xf7, 0xef,
+    0xff, 0xbd, 0xff, 0xff, 0xfe, 0xff, 0xff, 0xeb, 0xff, 0xeb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfd, 0x3f, 0xff, 0xff, 0xff
+};
+static const lv_img_dsc_t lotm_skyline = {
+    .header.cf = LV_IMG_CF_INDEXED_1BIT,
+    .header.w = 64, .header.h = 28,
+    .data_size = sizeof(lotm_skyline_map), .data = lotm_skyline_map,
+};
+
+static void lotm_rule(lv_obj_t *canvas, int y) {
+    lv_draw_line_dsc_t d;
+    init_line_dsc(&d, LVGL_FOREGROUND, 1);
+    lv_point_t a[] = {{3,y},{29,y}};
+    lv_point_t b[] = {{38,y},{64,y}};
+    lv_point_t diamond[] = {{31,y},{34,y-2},{36,y},{34,y+2},{31,y}};
+    lv_canvas_draw_line(canvas, a, 2, &d);
+    lv_canvas_draw_line(canvas, b, 2, &d);
+    lv_canvas_draw_line(canvas, diamond, 5, &d);
+}
+
+static void lotm_clear(lv_obj_t *canvas) {
+    lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
+}
+
 static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 0);
-
-    lv_draw_label_dsc_t label_dsc;
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_16, LV_TEXT_ALIGN_RIGHT);
-    lv_draw_label_dsc_t label_dsc_wpm;
-    init_label_dsc(&label_dsc_wpm, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_RIGHT);
-    lv_draw_rect_dsc_t rect_black_dsc;
-    init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
-    lv_draw_rect_dsc_t rect_white_dsc;
-    init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
-    lv_draw_line_dsc_t line_dsc;
-    init_line_dsc(&line_dsc, LVGL_FOREGROUND, 1);
-
-    // Fill background
-    lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
-
-    // Draw battery
+    lotm_clear(canvas);
+    lv_draw_label_dsc_t label, small, big;
+    init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_montserrat_12, LV_TEXT_ALIGN_RIGHT);
+    init_label_dsc(&small, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_LEFT);
+    init_label_dsc(&big, LVGL_FOREGROUND, &lv_font_montserrat_16, LV_TEXT_ALIGN_RIGHT);
     draw_battery(canvas, state);
-
-    // Draw output status
-    char output_text[10] = {};
-
-    switch (state->selected_endpoint.transport) {
-    case ZMK_TRANSPORT_USB:
-        strcat(output_text, LV_SYMBOL_USB);
-        break;
-    case ZMK_TRANSPORT_BLE:
-        if (state->active_profile_bonded) {
-            if (state->active_profile_connected) {
-                strcat(output_text, LV_SYMBOL_WIFI);
-            } else {
-                strcat(output_text, LV_SYMBOL_CLOSE);
-            }
-        } else {
-            strcat(output_text, LV_SYMBOL_SETTINGS);
-        }
-        break;
-    }
-
-    lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc, output_text);
-
-    // Draw WPM
-    lv_canvas_draw_rect(canvas, 0, 21, 68, 42, &rect_white_dsc);
-    lv_canvas_draw_rect(canvas, 1, 22, 66, 40, &rect_black_dsc);
-
-    char wpm_text[6] = {};
-    snprintf(wpm_text, sizeof(wpm_text), "%d", state->wpm[9]);
-    lv_canvas_draw_text(canvas, 42, 52, 24, &label_dsc_wpm, wpm_text);
-
-    int max = 0;
-    int min = 256;
-
-    for (int i = 0; i < 10; i++) {
-        if (state->wpm[i] > max) {
-            max = state->wpm[i];
-        }
-        if (state->wpm[i] < min) {
-            min = state->wpm[i];
-        }
-    }
-
-    int range = max - min;
-    if (range == 0) {
-        range = 1;
-    }
-
-    lv_point_t points[10];
-    for (int i = 0; i < 10; i++) {
-        points[i].x = 2 + i * 7;
-        points[i].y = 60 - (state->wpm[i] - min) * 36 / range;
-    }
-    lv_canvas_draw_line(canvas, points, 10, &line_dsc);
-
-    // Rotate canvas
+    char percent[6];
+    snprintf(percent, sizeof(percent), "%u%%", (unsigned)state->battery);
+    lv_canvas_draw_text(canvas, 34, 1, 34, &label, percent);
+    lv_draw_img_dsc_t img;
+    lv_draw_img_dsc_init(&img);
+    lv_canvas_draw_img(canvas, 2, 18, &lotm_skyline, &img);
+    lotm_rule(canvas, 48);
+    char wpm[5];
+    snprintf(wpm, sizeof(wpm), "%u", (unsigned)state->wpm[9]);
+    lv_canvas_draw_text(canvas, 3, 55, 26, &small, "WPM");
+    lv_canvas_draw_text(canvas, 28, 49, 36, &big, wpm);
     rotate_canvas(canvas, cbuf);
 }
 
 static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 1);
-
-    lv_draw_rect_dsc_t rect_black_dsc;
-    init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
-    lv_draw_rect_dsc_t rect_white_dsc;
-    init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
-    lv_draw_arc_dsc_t arc_dsc;
-    init_arc_dsc(&arc_dsc, LVGL_FOREGROUND, 2);
-    lv_draw_arc_dsc_t arc_dsc_filled;
-    init_arc_dsc(&arc_dsc_filled, LVGL_FOREGROUND, 9);
-    lv_draw_label_dsc_t label_dsc;
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
-    lv_draw_label_dsc_t label_dsc_black;
-    init_label_dsc(&label_dsc_black, LVGL_BACKGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
-
-    // Fill background
-    lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
-
-    // Draw circles
-    int circle_offsets[NICEVIEW_PROFILE_COUNT][2] = {
-        {13, 13}, {55, 13}, {34, 34}, {13, 55}, {55, 55},
-    };
-
-    for (int i = 0; i < NICEVIEW_PROFILE_COUNT; i++) {
-        bool selected = i == state->active_profile_index;
-
-        if (state->profiles_connected[i]) {
-            lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 13, 0, 360,
-                               &arc_dsc);
-        } else if (state->profiles_bonded[i]) {
-            const int segments = 8;
-            const int gap = 20;
-            for (int j = 0; j < segments; ++j)
-                lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 13,
-                                   360. / segments * j + gap / 2.0,
-                                   360. / segments * (j + 1) - gap / 2.0, &arc_dsc);
-        }
-
-        if (selected) {
-            lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 9, 0, 359,
-                               &arc_dsc_filled);
-        }
-
-        char label[2];
-        snprintf(label, sizeof(label), "%d", i + 1);
-        lv_canvas_draw_text(canvas, circle_offsets[i][0] - 8, circle_offsets[i][1] - 10, 16,
-                            (selected ? &label_dsc_black : &label_dsc), label);
+    lotm_clear(canvas);
+    lv_draw_line_dsc_t line;
+    init_line_dsc(&line, LVGL_FOREGROUND, 1);
+    // Preserve the stock ten-sample WPM history, with dynamic range.
+    int min = 255, max = 0;
+    for (int i = 0; i < 10; i++) {
+        if (state->wpm[i] < min) min = state->wpm[i];
+        if (state->wpm[i] > max) max = state->wpm[i];
     }
+    int range = MAX(1, max - min);
+    lv_point_t points[10];
+    for (int i = 0; i < 10; i++) {
+        points[i].x = 3 + 7 * i;
+        points[i].y = 27 - (state->wpm[i] - min) * 24 / range;
+    }
+    lv_canvas_draw_line(canvas, points, 10, &line);
+    lv_point_t axis[] = {{2,2},{2,28},{66,28}};
+    lv_canvas_draw_line(canvas, axis, 3, &line);
+    lotm_rule(canvas, 31);
 
-    // Rotate canvas
+    // Active host transport, not merely whether a cable supplies power.
+    int active = 2;
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+    if (state->selected_endpoint.transport == ZMK_TRANSPORT_USB && zmk_usb_is_hid_ready()) {
+        active = 1;
+    }
+#endif
+    if (state->selected_endpoint.transport == ZMK_TRANSPORT_BLE && state->active_profile_connected) {
+        active = 0;
+    }
+    const char *icons[] = { LV_SYMBOL_BLUETOOTH, LV_SYMBOL_USB, LV_SYMBOL_CLOSE };
+    lv_draw_label_dsc_t icon, inverse;
+    init_label_dsc(&icon, LVGL_FOREGROUND, &lv_font_montserrat_12, LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&inverse, LVGL_BACKGROUND, &lv_font_montserrat_12, LV_TEXT_ALIGN_CENTER);
+    lv_draw_rect_dsc_t fill;
+    init_rect_dsc(&fill, LVGL_FOREGROUND);
+    fill.radius = 2;
+    for (int i = 0; i < 3; i++) {
+        int x = 3 + i * 22;
+        if (i == active) lv_canvas_draw_rect(canvas, x, 35, 18, 15, &fill);
+        lv_canvas_draw_text(canvas, x, 35, 18, i == active ? &inverse : &icon, icons[i]);
+    }
+    lotm_rule(canvas, 53);
+    lv_draw_label_dsc_t digit, digit_inverse;
+    init_label_dsc(&digit, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&digit_inverse, LVGL_BACKGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
+    lv_draw_rect_dsc_t circle, ring;
+    init_rect_dsc(&circle, LVGL_FOREGROUND);
+    circle.radius = LV_RADIUS_CIRCLE;
+    init_rect_dsc(&ring, LVGL_BACKGROUND);
+    ring.radius = LV_RADIUS_CIRCLE;
+    ring.border_width = 1;
+    ring.border_color = LVGL_FOREGROUND;
+    for (int i = 0; i < NICEVIEW_PROFILE_COUNT; i++) {
+        int x = 2 + i * 13;
+        bool selected = (i == state->active_profile_index);
+        lv_canvas_draw_rect(canvas, x, 56, 11, 11, selected ? &circle : &ring);
+        char label[2] = { '1' + i, '\0' };
+        lv_canvas_draw_text(canvas, x, 57, 11, selected ? &digit_inverse : &digit, label);
+    }
     rotate_canvas(canvas, cbuf);
 }
 
 static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 2);
-
-    lv_draw_rect_dsc_t rect_black_dsc;
-    init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
-    lv_draw_label_dsc_t label_dsc;
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_14, LV_TEXT_ALIGN_CENTER);
-
-    // Fill background
-    lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
-
-    // Draw layer
-    if (state->layer_label == NULL || strlen(state->layer_label) == 0) {
-        char text[10] = {};
-
-        sprintf(text, "LAYER %i", state->layer_index);
-
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, text);
+    lotm_clear(canvas);
+    lv_draw_label_dsc_t label;
+    init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
+    char text[12];
+    if (state->layer_label && state->layer_label[0]) {
+        snprintf(text, sizeof(text), "%.8s", state->layer_label);
     } else {
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, state->layer_label);
+        snprintf(text, sizeof(text), "LAYER %u", (unsigned)state->layer_index);
     }
-
-    // Rotate canvas
+    lv_canvas_draw_text(canvas, 0, 1, 68, &label, text);
+    // Tiny open book ornament; the bottom canvas exposes only 24 rows.
+    lv_draw_line_dsc_t d;
+    init_line_dsc(&d, LVGL_FOREGROUND, 1);
+    lv_point_t book[] = {{21,20},{24,14},{29,14},{34,17},{39,14},{44,14},{47,20},{39,19},{34,22},{29,19},{21,20}};
+    lv_point_t spine[] = {{34,17},{34,22}};
+    lv_point_t left[] = {{3,20},{18,20}};
+    lv_point_t right[] = {{50,20},{64,20}};
+    lv_canvas_draw_line(canvas, book, 11, &d);
+    lv_canvas_draw_line(canvas, spine, 2, &d);
+    lv_canvas_draw_line(canvas, left, 2, &d);
+    lv_canvas_draw_line(canvas, right, 2, &d);
     rotate_canvas(canvas, cbuf);
 }
 
@@ -314,6 +309,7 @@ static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_s
     widget->state.wpm[9] = state.wpm;
 
     draw_top(widget->obj, widget->cbuf, &widget->state);
+    draw_middle(widget->obj, widget->cbuf2, &widget->state);
 }
 
 static void wpm_status_update_cb(struct wpm_status_state state) {
