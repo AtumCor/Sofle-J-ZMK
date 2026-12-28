@@ -66,7 +66,7 @@ static const uint8_t lotm_skyline_map[] = {
     0xff, 0xff, 0xff, 0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfd, 0x3f, 0xff, 0xff, 0xff
 };
 static const lv_img_dsc_t lotm_skyline = {
-    .header.cf = LV_IMG_CF_INDEXED_1BIT,
+    .header.cf = LV_COLOR_FORMAT_I1,
     .header.w = 64, .header.h = 28,
     .data_size = sizeof(lotm_skyline_map), .data = lotm_skyline_map,
 };
@@ -77,16 +77,16 @@ static void lotm_rule(lv_obj_t *canvas, int y) {
     lv_point_t a[] = {{3,y},{29,y}};
     lv_point_t b[] = {{38,y},{64,y}};
     lv_point_t diamond[] = {{31,y},{34,y-2},{36,y},{34,y+2},{31,y}};
-    lv_canvas_draw_line(canvas, a, 2, &d);
-    lv_canvas_draw_line(canvas, b, 2, &d);
-    lv_canvas_draw_line(canvas, diamond, 5, &d);
+    canvas_draw_line(canvas, a, 2, &d);
+    canvas_draw_line(canvas, b, 2, &d);
+    canvas_draw_line(canvas, diamond, 5, &d);
 }
 
 static void lotm_clear(lv_obj_t *canvas) {
     lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
 }
 
-static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
+static void draw_top(lv_obj_t *widget, const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 0);
     lotm_clear(canvas);
     lv_draw_label_dsc_t label, small, big;
@@ -96,19 +96,19 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
     draw_battery(canvas, state);
     char percent[6];
     snprintf(percent, sizeof(percent), "%u%%", (unsigned)state->battery);
-    lv_canvas_draw_text(canvas, 34, 1, 34, &label, percent);
-    lv_draw_img_dsc_t img;
-    lv_draw_img_dsc_init(&img);
-    lv_canvas_draw_img(canvas, 2, 18, &lotm_skyline, &img);
+    canvas_draw_text(canvas, 34, 1, 34, &label, percent);
+    lv_draw_image_dsc_t img;
+    lv_draw_image_dsc_init(&img);
+    canvas_draw_img(canvas, 2, 18, &lotm_skyline, &img);
     lotm_rule(canvas, 48);
     char wpm[5];
     snprintf(wpm, sizeof(wpm), "%u", (unsigned)state->wpm[9]);
-    lv_canvas_draw_text(canvas, 3, 55, 26, &small, "WPM");
-    lv_canvas_draw_text(canvas, 28, 49, 36, &big, wpm);
-    rotate_canvas(canvas, cbuf);
+    canvas_draw_text(canvas, 3, 55, 26, &small, "WPM");
+    canvas_draw_text(canvas, 28, 49, 36, &big, wpm);
+    rotate_canvas(canvas);
 }
 
-static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
+static void draw_middle(lv_obj_t *widget, const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 1);
     lotm_clear(canvas);
     lv_draw_line_dsc_t line;
@@ -125,9 +125,9 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
         points[i].x = 3 + 7 * i;
         points[i].y = 27 - (state->wpm[i] - min) * 24 / range;
     }
-    lv_canvas_draw_line(canvas, points, 10, &line);
+    canvas_draw_line(canvas, points, 10, &line);
     lv_point_t axis[] = {{2,2},{2,28},{66,28}};
-    lv_canvas_draw_line(canvas, axis, 3, &line);
+    canvas_draw_line(canvas, axis, 3, &line);
     lotm_rule(canvas, 31);
 
     // Active host transport, not merely whether a cable supplies power.
@@ -149,8 +149,8 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     fill.radius = 2;
     for (int i = 0; i < 3; i++) {
         int x = 3 + i * 22;
-        if (i == active) lv_canvas_draw_rect(canvas, x, 35, 18, 15, &fill);
-        lv_canvas_draw_text(canvas, x, 35, 18, i == active ? &inverse : &icon, icons[i]);
+        if (i == active) canvas_draw_rect(canvas, x, 35, 18, 15, &fill);
+        canvas_draw_text(canvas, x, 35, 18, i == active ? &inverse : &icon, icons[i]);
     }
     lotm_rule(canvas, 53);
     lv_draw_label_dsc_t digit, digit_inverse;
@@ -166,14 +166,14 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     for (int i = 0; i < NICEVIEW_PROFILE_COUNT; i++) {
         int x = 2 + i * 13;
         bool selected = (i == state->active_profile_index);
-        lv_canvas_draw_rect(canvas, x, 56, 11, 11, selected ? &circle : &ring);
+        canvas_draw_rect(canvas, x, 56, 11, 11, selected ? &circle : &ring);
         char label[2] = { '1' + i, '\0' };
-        lv_canvas_draw_text(canvas, x, 57, 11, selected ? &digit_inverse : &digit, label);
+        canvas_draw_text(canvas, x, 57, 11, selected ? &digit_inverse : &digit, label);
     }
-    rotate_canvas(canvas, cbuf);
+    rotate_canvas(canvas);
 }
 
-static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
+static void draw_bottom(lv_obj_t *widget, const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 2);
     lotm_clear(canvas);
     lv_draw_label_dsc_t label;
@@ -184,7 +184,7 @@ static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     } else {
         snprintf(text, sizeof(text), "LAYER %u", (unsigned)state->layer_index);
     }
-    lv_canvas_draw_text(canvas, 0, 1, 68, &label, text);
+    canvas_draw_text(canvas, 0, 1, 68, &label, text);
     // Tiny open book ornament; the bottom canvas exposes only 24 rows.
     lv_draw_line_dsc_t d;
     init_line_dsc(&d, LVGL_FOREGROUND, 1);
@@ -192,11 +192,11 @@ static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     lv_point_t spine[] = {{34,17},{34,22}};
     lv_point_t left[] = {{3,20},{18,20}};
     lv_point_t right[] = {{50,20},{64,20}};
-    lv_canvas_draw_line(canvas, book, 11, &d);
-    lv_canvas_draw_line(canvas, spine, 2, &d);
-    lv_canvas_draw_line(canvas, left, 2, &d);
-    lv_canvas_draw_line(canvas, right, 2, &d);
-    rotate_canvas(canvas, cbuf);
+    canvas_draw_line(canvas, book, 11, &d);
+    canvas_draw_line(canvas, spine, 2, &d);
+    canvas_draw_line(canvas, left, 2, &d);
+    canvas_draw_line(canvas, right, 2, &d);
+    rotate_canvas(canvas);
 }
 
 static void set_battery_status(struct zmk_widget_status *widget,
@@ -207,7 +207,7 @@ static void set_battery_status(struct zmk_widget_status *widget,
 
     widget->state.battery = state.level;
 
-    draw_top(widget->obj, widget->cbuf, &widget->state);
+    draw_top(widget->obj, &widget->state);
 }
 
 static void battery_status_update_cb(struct battery_status_state state) {
@@ -245,8 +245,8 @@ static void set_output_status(struct zmk_widget_status *widget,
         widget->state.profiles_bonded[i] = state->profiles_bonded[i];
     }
 
-    draw_top(widget->obj, widget->cbuf, &widget->state);
-    draw_middle(widget->obj, widget->cbuf2, &widget->state);
+    draw_top(widget->obj, &widget->state);
+    draw_middle(widget->obj, &widget->state);
 }
 
 static void output_status_update_cb(struct output_status_state state) {
@@ -256,7 +256,7 @@ static void output_status_update_cb(struct output_status_state state) {
 
 static struct output_status_state output_status_get_state(const zmk_event_t *_eh) {
     struct output_status_state state = {
-        .selected_endpoint = zmk_endpoints_selected(),
+        .selected_endpoint = zmk_endpoint_get_selected(),
         .active_profile_index = zmk_ble_active_profile_index(),
         .active_profile_connected = zmk_ble_active_profile_is_connected(),
         .active_profile_bonded = !zmk_ble_active_profile_is_open(),
@@ -283,7 +283,7 @@ static void set_layer_status(struct zmk_widget_status *widget, struct layer_stat
     widget->state.layer_index = state.index;
     widget->state.layer_label = state.label;
 
-    draw_bottom(widget->obj, widget->cbuf3, &widget->state);
+    draw_bottom(widget->obj, &widget->state);
 }
 
 static void layer_status_update_cb(struct layer_status_state state) {
@@ -308,8 +308,8 @@ static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_s
     }
     widget->state.wpm[9] = state.wpm;
 
-    draw_top(widget->obj, widget->cbuf, &widget->state);
-    draw_middle(widget->obj, widget->cbuf2, &widget->state);
+    draw_top(widget->obj, &widget->state);
+    draw_middle(widget->obj, &widget->state);
 }
 
 static void wpm_status_update_cb(struct wpm_status_state state) {
@@ -330,13 +330,13 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_set_size(widget->obj, 160, 68);
     lv_obj_t *top = lv_canvas_create(widget->obj);
     lv_obj_align(top, LV_ALIGN_TOP_RIGHT, 0, 0);
-    lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+    lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, CANVAS_COLOR_FORMAT);
     lv_obj_t *middle = lv_canvas_create(widget->obj);
     lv_obj_align(middle, LV_ALIGN_TOP_LEFT, 24, 0);
-    lv_canvas_set_buffer(middle, widget->cbuf2, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+    lv_canvas_set_buffer(middle, widget->cbuf2, CANVAS_SIZE, CANVAS_SIZE, CANVAS_COLOR_FORMAT);
     lv_obj_t *bottom = lv_canvas_create(widget->obj);
     lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, -44, 0);
-    lv_canvas_set_buffer(bottom, widget->cbuf3, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+    lv_canvas_set_buffer(bottom, widget->cbuf3, CANVAS_SIZE, CANVAS_SIZE, CANVAS_COLOR_FORMAT);
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();

@@ -29,8 +29,8 @@ static lv_obj_t *art;
 static uint8_t pixels[8 + sizeof(frames[0])] __aligned(4) = {
     0,0,0,255, 255,255,255,255
 };
-static const lv_img_dsc_t sprite = {
-    .header.cf = LV_IMG_CF_INDEXED_1BIT, .header.w = 140, .header.h = 68,
+static const lv_image_dsc_t sprite = {
+    .header.cf = LV_COLOR_FORMAT_I1, .header.w = 140, .header.h = 68,
     .data_size = sizeof(pixels), .data = pixels,
 };
 static void update(lv_timer_t *timer) {
@@ -49,11 +49,11 @@ static void update(lv_timer_t *timer) {
     }
     int id = play(&player, now, word, linked, low, roll);
     if (id == -2) {
-        lv_img_set_src(art, &lotm_art);
+        lv_image_set_src(art, &lotm_art);
     } else if (id >= 0) {
-        lv_img_cache_invalidate_src(&sprite);
+        lv_image_cache_drop(&sprite);
         memcpy(pixels + 8, frames[id], sizeof(frames[0]));
-        lv_img_set_src(art, &sprite);
+        lv_image_set_src(art, &sprite);
         lv_obj_invalidate(art);
     }
     if (timer) {
