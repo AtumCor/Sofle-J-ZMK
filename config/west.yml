@@ -14,7 +14,7 @@ manifest:
    #    revision: main 
     - name: eyelash_sofle
       url: https://github.com/a741725193/zmk-sofle
-      revision: main
+      revision: 3dbcdbdd75bfedc81fd9977734f20ed7fc0342d4
     - name: zmk
       remote: zmkfirmware
       revision: v0.3.0
