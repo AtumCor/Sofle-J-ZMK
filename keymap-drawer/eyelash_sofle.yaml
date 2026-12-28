@@ -328,3 +328,6 @@ layers:
 combos:
 - p: [14, 28, 40]
   k: '&soft_off'
+- p: [29, 30]
+  k: '&studio_unlock'
+  l: [layer2]
