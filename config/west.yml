@@ -1,23 +1,16 @@
 manifest:
   remotes:
-    - name: zmkfirmware
-      url-base: https://github.com/zmkfirmware
-      # Additional modules containing boards/shields/custom code can be listed here as well.
-      # See:
-      # - https://zmk.dev/docs/features/modules
-      # - https://docs.zephyrproject.org/3.5.0/develop/west/manifest.html#projects
-  #  - name: gpeye
-  #    url-base: https://github.com/GPeye
+    - name: 4mplelab
+      url-base: https://github.com/4mplelab
   projects:
-   # - name: mario-peripheral-animation
-   #   remote: gpeye
-   #    revision: main 
-    - name: eyelash_sofle
-      url: https://github.com/a741725193/zmk-sofle
-      revision: 3dbcdbdd75bfedc81fd9977734f20ed7fc0342d4
+    # ZMK with custom Studio messages, which the live key display needs. Based on Zephyr 4.1.
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3.0
+      remote: 4mplelab
+      revision: 05d9b892582fb6c0896955a0f2f176a7ea3ce26f
       import: app/west.yml
+    # Sends key presses and layers to Chirakey.
+    - name: zmk-feature-input-stream
+      remote: 4mplelab
+      revision: b2d46c4fa4b34b39421c8335c52ce41853b64a11
   self:
     path: boards

@@ -5,7 +5,10 @@ on:
     paths-ignore:
       - "keymap-drawer/**"
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
-
+    # ZMK main at 2026-12-28, for the Zephyr 4.1 build image.
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@603bc3c75759ae59ead26d7e772f91157833a2e8

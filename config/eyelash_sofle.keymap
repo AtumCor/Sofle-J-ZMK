@@ -47,6 +47,15 @@
             bindings = <&soft_off>;
             key-positions = <14 28 40>;
         };
+
+        // Hold the layer 2 key, then press D and F together. Unlocks ZMK Studio, and lets
+        // Chirakey register for live keys. A combo, because it also works when the keymap
+        // was changed in Studio.
+        unlock_studio {
+            bindings = <&studio_unlock>;
+            key-positions = <29 30>;
+            layers = <2>;
+        };
     };
 
     macros {
