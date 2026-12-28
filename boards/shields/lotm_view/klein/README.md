@@ -1,6 +1,6 @@
 # Klein for Sofle-J
 
-Built for the lotm_view shield at dfb87c2 and ZMK v0.3.0. The central sends status using the existing split behavior characteristic. No computer app is required. The peripheral renders 58 distinct frames with 83 timed entries. All 15 clips share a single 1,232-byte indexed LVGL image buffer. The top battery canvas and the left dashboard are unchanged.
+Built for the lotm_view shield at dfb87c2 and ZMK v0.3.0. On the chirakey-live-keys branch it runs on ZMK for Zephyr 4.1 and LVGL 9; use the files from that branch's build for both halves. The central sends status using the existing split behavior characteristic. No computer app is required. The peripheral renders 58 distinct frames with 83 timed entries. All 15 clips share a single 1,232-byte indexed LVGL image buffer. The top battery canvas and the left dashboard are unchanged.
 
 ## Install and check
 

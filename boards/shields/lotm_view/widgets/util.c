@@ -111,7 +111,7 @@ void canvas_draw_text(lv_obj_t *canvas, lv_coord_t x, lv_coord_t y, lv_coord_t m
     lv_canvas_init_layer(canvas, &layer);
 
     draw_dsc->text = txt;
-    lv_area_t coords = {x, y, x + max_w, y + CANVAS_SIZE};
+    lv_area_t coords = {x, y, x + max_w - 1, y + CANVAS_SIZE};
     lv_draw_label(&layer, draw_dsc, &coords);
 
     lv_canvas_finish_layer(canvas, &layer);
